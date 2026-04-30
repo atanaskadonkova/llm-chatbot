@@ -23,8 +23,10 @@ if "messages" not in st.session_state:
 def complete_setup():
     st.session_state.setup_complete = True
 
+
 def show_feedback():
     st.session_state.feedback_shown = True
+
 
 # Setup stage for collecting user details
 if not st.session_state.setup_complete:
@@ -38,17 +40,18 @@ if not st.session_state.setup_complete:
     if "skills" not in st.session_state:
         st.session_state["skills"] = ""
 
-   
     # Get personal information input
-    st.session_state["name"] = st.text_input(label="Name", value=st.session_state["name"], placeholder="Enter your name", max_chars=40)
-    st.session_state["experience"] = st.text_area(label="Experience", value=st.session_state["experience"], placeholder="Describe your experience", max_chars=200)
-    st.session_state["skills"] = st.text_area(label="Skills", value=st.session_state["skills"], placeholder="List your skills", max_chars=200)
+    st.session_state["name"] = st.text_input(label="Name", value=st.session_state["name"],
+                                             placeholder="Enter your name", max_chars=40)
+    st.session_state["experience"] = st.text_area(label="Experience", value=st.session_state["experience"],
+                                                  placeholder="Describe your experience", max_chars=200)
+    st.session_state["skills"] = st.text_area(label="Skills", value=st.session_state["skills"],
+                                              placeholder="List your skills", max_chars=200)
 
-    
     # Company and Position Section
     st.subheader('Company and Position')
 
-    # Initialize session state for company and position information and setting default values 
+    # Initialize session state for company and position information and setting default values
     if "level" not in st.session_state:
         st.session_state["level"] = "Junior"
     if "position" not in st.session_state:
@@ -69,16 +72,16 @@ if not st.session_state.setup_complete:
         st.session_state["position"] = st.selectbox(
             "Choose a position",
             ("Data Scientist", "Data Engineer", "ML Engineer", "BI Analyst", "Financial Analyst"),
-            index=("Data Scientist", "Data Engineer", "ML Engineer", "BI Analyst", "Financial Analyst").index(st.session_state["position"])
+            index=("Data Scientist", "Data Engineer", "ML Engineer", "BI Analyst", "Financial Analyst").index(
+                st.session_state["position"])
         )
 
     st.session_state["company"] = st.selectbox(
         "Select a Company",
         ("Amazon", "Meta", "Udemy", "365 Company", "Nestle", "LinkedIn", "Spotify"),
-        index=("Amazon", "Meta", "Udemy", "365 Company", "Nestle", "LinkedIn", "Spotify").index(st.session_state["company"])
+        index=("Amazon", "Meta", "Udemy", "365 Company", "Nestle", "LinkedIn", "Spotify").index(
+            st.session_state["company"])
     )
-
-
 
     # Button to complete setup
     if st.button("Start Interview", on_click=complete_setup):
@@ -88,18 +91,18 @@ if not st.session_state.setup_complete:
 if st.session_state.setup_complete and not st.session_state.feedback_shown and not st.session_state.chat_complete:
 
     st.info(
-    """
-    Start by introducing yourself
-    """,
-    icon="👋",
+        """
+        Start by introducing yourself
+        """,
+        icon="👋",
     )
 
     # Initialize Groq client
     client = Groq(api_key=st.secrets["GROQ_API_KEY"])
 
-    # Setting OpenAI model if not already initialized
+    # Setting model if not already initialized
     if "openai_model" not in st.session_state:
-        st.session_state["openai_model"] = "llama3-70b-8192"
+        st.session_state["openai_model"] = "llama-3.3-70b-versatile"
 
     # Initializing the system prompt for the chatbot
     if not st.session_state.messages:
@@ -117,8 +120,7 @@ if st.session_state.setup_complete and not st.session_state.feedback_shown and n
             with st.chat_message(message["role"]):
                 st.markdown(message["content"])
 
-    # Handle user input and OpenAI response
-    # Put a max_chars limit
+    # Handle user input and Groq response
     if st.session_state.user_message_count < 5:
         if prompt := st.chat_input("Your response", max_chars=1000):
             st.session_state.messages.append({"role": "user", "content": prompt})
@@ -145,7 +147,7 @@ if st.session_state.setup_complete and not st.session_state.feedback_shown and n
     if st.session_state.user_message_count >= 5:
         st.session_state.chat_complete = True
 
-# Show "Get Feedback" 
+# Show "Get Feedback"
 if st.session_state.chat_complete and not st.session_state.feedback_shown:
     if st.button("Get Feedback", on_click=show_feedback):
         st.write("Fetching feedback...")
@@ -156,12 +158,12 @@ if st.session_state.feedback_shown:
 
     conversation_history = "\n".join([f"{msg['role']}: {msg['content']}" for msg in st.session_state.messages])
 
-    # Initialize new OpenAI client instance for feedback
+    # Initialize new Groq client instance for feedback
     feedback_client = Groq(api_key=st.secrets["GROQ_API_KEY"])
 
-    # Generate feedback using the stored messages and write a system prompt for the feedback
+    # Generate feedback using the stored messages
     feedback_completion = feedback_client.chat.completions.create(
-        model="gpt-4o",
+        model="llama-3.3-70b-versatile",
         messages=[
             {"role": "system", "content": """You are a helpful tool that provides feedback on an interviewee performance.
              Before the Feedback give a score of 1 to 10.
@@ -170,7 +172,8 @@ if st.session_state.feedback_shown:
              Feedback: //Here you put your feedback
              Give only the feedback do not ask any additional questins.
               """},
-            {"role": "user", "content": f"This is the interview you need to evaluate. Keep in mind that you are only a tool. And you shouldn't engage in any converstation: {conversation_history}"}
+            {"role": "user",
+             "content": f"This is the interview you need to evaluate. Keep in mind that you are only a tool. And you shouldn't engage in any converstation: {conversation_history}"}
         ]
     )
 
@@ -178,4 +181,4 @@ if st.session_state.feedback_shown:
 
     # Button to restart the interview
     if st.button("Restart Interview", type="primary"):
-            streamlit_js_eval(js_expressions="parent.window.location.reload()")
+        streamlit_js_eval(js_expressions="parent.window.location.reload()")
